@@ -51,11 +51,61 @@ export default function ChatbotPage() {
 
   const sendMessage = async (text: string) => {
     if (!text.trim() || isTyping) return;
+
     const userMsg: Message = { id: Date.now(), role: "user", text };
     setMessages((prev) => [...prev, userMsg]);
     setInput("");
-    setIsTyping(true);
     inputRef.current?.focus();
+
+    // ── Static replies ──────────────────────────────────────────
+    const staticReplies: Record<string, string> = {
+      // English
+      hello: "Hello! 👋 How can I help you today?",
+      hi: "Hi there! 😊 What would you like to know?",
+      hey: "Hey! Feel free to ask me anything about your projects.",
+      "good morning": "Good morning! ☀️ Ready to assist you.",
+      "good afternoon": "Good afternoon! How can I help?",
+      "good evening": "Good evening! What can I do for you?",
+      bye: "Goodbye! Have a great day! 👋",
+      goodbye: "See you later! Don't hesitate to come back. 😊",
+      thanks: "You're welcome! 😊 Anything else I can help with?",
+      "thank you": "Happy to help! Let me know if you need anything else.",
+      ok: "Got it! Feel free to ask if you need anything.",
+      okay: "Sure! I'm here if you need me.",
+      // French
+      bonjour: "Bonjour! 👋 Comment puis-je vous aider aujourd'hui?",
+      bonsoir: "Bonsoir! 🌙 Que puis-je faire pour vous?",
+      salut: "Salut! 😊 Comment puis-je vous aider?",
+      merci: "De rien! 😊 Y a-t-il autre chose que je peux faire pour vous?",
+      "au revoir": "Au revoir! Bonne journée! 👋",
+      oui: "Très bien! N'hésitez pas à me poser vos questions.",
+      non: "D'accord! Je suis là si vous avez besoin.",
+      "ça va": "Très bien merci! Et vous? Je suis prêt à vous aider. 😊",
+      // Arabic
+      مرحبا: "مرحباً! 👋 كيف يمكنني مساعدتك اليوم؟",
+      "السلام عليكم": "وعليكم السلام! 😊 كيف يمكنني مساعدتك؟",
+      أهلا: "أهلاً وسهلاً! بماذا تريد المساعدة؟",
+      شكرا: "العفو! 😊 هل تحتاج شيئاً آخر؟",
+      شكراً: "بكل سرور! لا تتردد في السؤال.",
+      "مع السلامة": "مع السلامة! يوم سعيد! 👋",
+      نعم: "حسناً! أنا هنا إذا احتجت شيئاً.",
+      لا: "لا بأس! أنا هنا إذا احتجت مساعدة.",
+    };
+
+    const normalized = text.trim().toLowerCase();
+    const staticReply = staticReplies[normalized];
+
+    if (staticReply) {
+      setMessages((prev) => [
+        ...prev,
+        { id: Date.now() + 1, role: "assistant", text: staticReply },
+      ]);
+      return; // stops here, doesn't call Hugging Face
+    }
+    // ────────────────────────────────────────────────────────────
+
+    // Everything else → Hugging Face
+    setIsTyping(true);
 
     try {
       const sid = await ensureSession();
@@ -69,7 +119,8 @@ export default function ChatbotPage() {
       setMessages((prev) => [...prev, aiMsg]);
     } catch (err: unknown) {
       setIsTyping(false);
-      const message = err instanceof Error ? err.message : "Failed to reach AI assistant";
+      const message =
+        err instanceof Error ? err.message : "Failed to reach AI assistant";
       toast.error(message);
       setMessages((prev) => [
         ...prev,
