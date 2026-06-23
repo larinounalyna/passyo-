@@ -44,6 +44,10 @@ def _log_dev_code(to: str, subject: str, code: Optional[str] = None, extra: str 
         + f"{banner}\n", flush=True,
     )
 
+def is_mail_configured() -> bool:
+    """Always True when Resend key is present."""
+    resend_key = getattr(settings, "resend_api_key", None) or ""
+    return bool(resend_key.strip())
 
 def _base_template(title: str, content: str) -> str:
     return f"""
