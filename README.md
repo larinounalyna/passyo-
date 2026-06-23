@@ -313,3 +313,5 @@ See [`backend/core/.env.example`](backend/core/.env.example)
 ## License
 
 Proprietary — Passyo Construction Management Platform
+#   p a s s y o -  
+ 
