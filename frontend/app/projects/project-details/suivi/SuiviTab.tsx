@@ -220,20 +220,19 @@ function DocumentsPanel() {
 
   const pid = project?.id;
 
+  const MOCK_ATTACHMENTS: Attachment[] = [
+    { id: 1, project_id: 1, task_id: undefined, title: "Ferraillage poteaux R+1 — Zone A", quantity: 18.5, unit: "T", conductor_name: "Karim Bensalem", is_validated: true, created_at: "2026-06-08T08:00:00Z" },
+    { id: 2, project_id: 1, task_id: undefined, title: "Coulage dalle béton armé — Niveau 2", quantity: 240, unit: "m²", conductor_name: "Amina Zerrouki", is_validated: true, created_at: "2026-06-10T09:30:00Z" },
+    { id: 3, project_id: 1, task_id: undefined, title: "Maçonnerie cloisons intérieures — Bloc B", quantity: 96, unit: "m²", conductor_name: "Karim Bensalem", is_validated: false, created_at: "2026-06-14T14:00:00Z" },
+    { id: 4, project_id: 1, task_id: undefined, title: "Étanchéité fondations — Aile Nord", quantity: 320, unit: "m²", conductor_name: "Mourad Aït Hamou", is_validated: false, created_at: "2026-06-20T10:00:00Z" },
+  ];
+
   const fetchAll = useCallback(async () => {
     if (!pid) return;
-
     setLoading(true);
-
-    try {
-      const data = await apiRequest<Attachment[]>(`/suivi/attachments/${pid}`);
-
-      setAttachments(data);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
+    // Mock mode: use static data
+    setAttachments(MOCK_ATTACHMENTS);
+    setLoading(false);
   }, [pid]);
 
   useEffect(() => {
@@ -520,28 +519,10 @@ function YieldWarningPanel() {
 
   const [warnings, setWarnings] = useState<any[]>([]);
 
+  // Mock mode: all tasks have valid dates, no warnings to show
   useEffect(() => {
-    if (!project?.id) return;
-
-    apiRequest<any[]>(`/tasks/project/${project.id}`)
-      .then((data) => {
-        const invalid = data.filter((t) => {
-          if (!t.start_date || !t.end_date) return false;
-
-          const duration = Math.round(
-            (new Date(t.end_date).getTime() -
-              new Date(t.start_date).getTime()) /
-              86400000,
-          );
-
-          return duration < 0;
-        });
-
-        setWarnings(invalid);
-      })
-
-      .catch(console.error);
-  }, [project?.id]);
+    setWarnings([]);
+  }, []);
 
   if (warnings.length === 0) return null;
 

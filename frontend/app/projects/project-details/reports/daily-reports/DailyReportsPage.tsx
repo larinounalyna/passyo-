@@ -24,10 +24,29 @@ interface Report {
   created_at: string;
 }
 
+// Dynamic date keys so today/yesterday always show a report
+const _todayKey = new Date().toISOString().split("T")[0];
+const _yestKey  = new Date(Date.now() - 86400000).toISOString().split("T")[0];
+
 const MOCK_PAST_REPORTS: Record<
   string,
   { inspector: string; sections: { id: string; title: string; body: string }[] }
 > = {
+  [_todayKey]: {
+    inspector: "Karim Bensalem",
+    sections: [
+      { id: "1", title: "État d'avancement", body: "Coulage des poteaux niveau 4 en cours — 4/12 terminés. Coffrage zone C en préparation. Livraison ferraillage HA16 confirmée pour demain matin." },
+      { id: "2", title: "Ressources engagées", body: "Équipe Alpha (6 ouvriers), Équipe Béton (4 ouvriers). Pompe à béton Schwing S42SX opérationnelle. Grue Liebherr 280 EC-H active." },
+      { id: "3", title: "Points de vigilance", body: "Vérifier étanchéité du joint de dilatation bloc A–B avant coulage demain. Coordonner électricité et ferraillage zone C." },
+    ],
+  },
+  [_yestKey]: {
+    inspector: "Amina Zerrouki",
+    sections: [
+      { id: "1", title: "Travaux réalisés", body: "Décoffrage dalle niveau 2 terminé à 100%. Évacuation gravats en cours. Démarrage maçonnerie cloisons bloc B prévu demain." },
+      { id: "2", title: "Main d'œuvre", body: "Toutes les équipes présentes (22/22). Un chef de chantier supplémentaire affecté au second œuvre." },
+    ],
+  },
   "2026-06-19": {
     inspector: "Jean Dupont",
     sections: [
@@ -87,17 +106,10 @@ function DailyReportsPage() {
   ];
 
   const fetchReports = useCallback(async () => {
-    if (!project) return;
-    try {
-      setIsLoadingReports(true);
-      const data = await apiRequest<Report[]>(`/reports/project/${project.id}`);
-      setReports(data);
-    } catch (err) {
-      console.error("Failed to fetch reports:", err);
-    } finally {
-      setIsLoadingReports(false);
-    }
-  }, [project]);
+    // Mock mode: no API call needed — MOCK_PAST_REPORTS provides data per date
+    setReports([]);
+    setIsLoadingReports(false);
+  }, []);
 
   useEffect(() => {
     void Promise.resolve().then(fetchReports);

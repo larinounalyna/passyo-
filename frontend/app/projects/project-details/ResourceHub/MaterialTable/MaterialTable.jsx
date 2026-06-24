@@ -1,151 +1,115 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React from "react";
 import "./MaterialTable.css";
-import { apiRequest } from "@/lib/api/client";
+
+// ── MOCK MATERIALS ─────────────────────────────────────────────────────────
+const MOCK_ROWS = [
+  {
+    item: "Béton B30 — Grade 80",
+    po: "RES-001",
+    supplier: { name: "SCREG Algérie", initials: "SA" },
+    qty: "62 m³",
+    status: "ON SITE",       statusType: "success",
+    pipeline: { fab: 100, ship: 100, site: 100 },
+    eta: { headline: "Delivered", sub: "Restocked: 18 Jun 2026" },
+  },
+  {
+    item: "Acier HA Ø16 — Grade S500",
+    po: "RES-002",
+    supplier: { name: "IMETAL Annaba", initials: "IM" },
+    qty: "18.5 T",
+    status: "IN TRANSIT",    statusType: "info",
+    pipeline: { fab: 100, ship: 65, site: 0 },
+    eta: { headline: "ETA: 26 Jun", sub: "Shipped from Annaba depot" },
+  },
+  {
+    item: "Panneaux Coffrages Métalliques",
+    po: "RES-003",
+    supplier: { name: "Doka Algérie", initials: "DA" },
+    qty: "210 U",
+    status: "DELAYED",       statusType: "danger",
+    pipeline: { fab: 100, ship: 30, site: 0 },
+    eta: { headline: "Delayed", sub: "New ETA: 02 Jul 2026" },
+  },
+  {
+    item: "Carburant Diesel 50ppm",
+    po: "RES-004",
+    supplier: { name: "Naftal SPA", initials: "NF" },
+    qty: "1 400 L",
+    status: "ON SITE",       statusType: "success",
+    pipeline: { fab: 100, ship: 100, site: 100 },
+    eta: { headline: "Delivered", sub: "Restocked: 20 Jun 2026" },
+  },
+  {
+    item: "Briques Creuses 12×25×30",
+    po: "RES-005",
+    supplier: { name: "ERCE Blida", initials: "EB" },
+    qty: "4 800 U",
+    status: "IN TRANSIT",    statusType: "info",
+    pipeline: { fab: 100, ship: 50, site: 0 },
+    eta: { headline: "ETA: 28 Jun", sub: "En transit depuis Blida" },
+  },
+];
 
 export default function MaterialTable() {
-  const [rows, setRows] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-
-  const fetchMaterials = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      const data = await apiRequest("/resources/");
-      const materials = data.filter(
-        (r) => r.type === "material" || r.type === "raw_material"
-      );
-
-      const mapped = materials.map((m) => {
-        const statusRaw = (m.status || "").toUpperCase();
-        const isAvailable = statusRaw === "AVAILABLE" || statusRaw === "ON_SITE";
-        const isOrdered = statusRaw === "ORDERED" || statusRaw === "IN_TRANSIT";
-        return {
-          item: m.name,
-          po: `RES-${m.id}`,
-          supplier: {
-            name: m.supply_for || "Internal Store",
-            initials: (m.supply_for || "IS").slice(0, 2).toUpperCase(),
-          },
-          qty: `${m.available ?? m.total ?? 0} / ${m.total ?? 0}`,
-          status: isAvailable ? "ON SITE" : isOrdered ? "IN TRANSIT" : "DELAYED",
-          statusType: isAvailable ? "success" : isOrdered ? "info" : "danger",
-          pipeline: {
-            fab: isAvailable ? 100 : isOrdered ? 60 : 20,
-            ship: isAvailable ? 100 : isOrdered ? 40 : 0,
-            site: isAvailable ? 100 : 0,
-          },
-          eta: {
-            headline: isAvailable ? "Delivered" : "Pending",
-            sub: m.note || "Awaiting update",
-          },
-          action: "VIEW DETAILS",
-        };
-      });
-      setRows(mapped);
-    } catch (err) {
-      console.error("Failed to fetch materials:", err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchMaterials();
-  }, [fetchMaterials]);
-
   return (
     <div className="material-table-container">
       <div className="table-header">
         <div className="table-title">Materials Tracking</div>
-        <div className="table-subtitle">Live inventory & supply status</div>
+        <div className="table-subtitle">Live inventory &amp; supply status</div>
       </div>
 
-      {isLoading ? (
-        <div className="flex justify-center py-20">
-          <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-        </div>
-      ) : (
-        <table className="material-table">
-          <thead>
-            <tr>
-              <th>ITEM NAME / ID</th>
-              <th>SUPPLY FOR</th>
-              <th>QTY (avail / total)</th>
-              <th>STATUS & PIPELINE</th>
-              <th>TRACKING / ETA</th>
-              <th>ACTIONS</th>
+      <table className="material-table">
+        <thead>
+          <tr>
+            <th>ITEM NAME / ID</th>
+            <th>SUPPLIER</th>
+            <th>QTY</th>
+            <th>STATUS &amp; PIPELINE</th>
+            <th>TRACKING / ETA</th>
+            <th>ACTIONS</th>
+          </tr>
+        </thead>
+        <tbody>
+          {MOCK_ROWS.map((row, index) => (
+            <tr key={index}>
+              <td>
+                <div className="item-info">
+                  <div className="item-name">{row.item}</div>
+                  <div className="item-id">{row.po}</div>
+                </div>
+              </td>
+              <td>
+                <div className="supplier-info">
+                  <div className="supplier-avatar">{row.supplier.initials}</div>
+                  <div className="supplier-name">{row.supplier.name}</div>
+                </div>
+              </td>
+              <td><div className="qty">{row.qty}</div></td>
+              <td>
+                <span className={`status ${row.statusType}`}>{row.status}</span>
+                <div className="pipeline">
+                  {[["FAB", row.pipeline.fab, "warn"], ["SHIP", row.pipeline.ship, "info"], ["SITE", row.pipeline.site, "success"]].map(([label, val, cls]) => (
+                    <div key={label} className="pipeline-item">
+                      <span className="pipeline-label">{label}</span>
+                      <div className="pipeline-bar">
+                        <div className={`pipeline-fill ${cls}`} style={{ width: `${val}%` }} />
+                      </div>
+                      <span className="pipeline-value">{val}%</span>
+                    </div>
+                  ))}
+                </div>
+              </td>
+              <td>
+                <div className="eta-info">
+                  <div className="eta-main">{row.eta.headline}</div>
+                  <div className="eta-sub">{row.eta.sub}</div>
+                </div>
+              </td>
+              <td><button className="action-btn">VIEW DETAILS</button></td>
             </tr>
-          </thead>
-
-          <tbody>
-            {rows.map((row, index) => (
-              <tr key={index}>
-                <td>
-                  <div className="item-info">
-                    <div className="item-name">{row.item}</div>
-                    <div className="item-id">{row.po}</div>
-                  </div>
-                </td>
-
-                <td>
-                  <div className="supplier-info">
-                    <div className="supplier-avatar">{row.supplier.initials}</div>
-                    <div className="supplier-name">{row.supplier.name}</div>
-                  </div>
-                </td>
-
-                <td>
-                  <div className="qty">{row.qty}</div>
-                </td>
-
-                <td>
-                  <span className={`status ${row.statusType}`}>{row.status}</span>
-                  <div className="pipeline">
-                    <div className="pipeline-item">
-                      <span className="pipeline-label">FAB</span>
-                      <div className="pipeline-bar">
-                        <div className="pipeline-fill warn" style={{ width: `${row.pipeline.fab}%` }} />
-                      </div>
-                      <span className="pipeline-value">{row.pipeline.fab}%</span>
-                    </div>
-                    <div className="pipeline-item">
-                      <span className="pipeline-label">SHIP</span>
-                      <div className="pipeline-bar">
-                        <div className="pipeline-fill info" style={{ width: `${row.pipeline.ship}%` }} />
-                      </div>
-                      <span className="pipeline-value">{row.pipeline.ship}%</span>
-                    </div>
-                    <div className="pipeline-item">
-                      <span className="pipeline-label">SITE</span>
-                      <div className="pipeline-bar">
-                        <div className="pipeline-fill success" style={{ width: `${row.pipeline.site}%` }} />
-                      </div>
-                      <span className="pipeline-value">{row.pipeline.site}%</span>
-                    </div>
-                  </div>
-                </td>
-
-                <td>
-                  <div className="eta-info">
-                    <div className="eta-main">{row.eta.headline}</div>
-                    <div className="eta-sub">{row.eta.sub}</div>
-                  </div>
-                </td>
-
-                <td>
-                  <button className="action-btn">{row.action}</button>
-                </td>
-              </tr>
-            ))}
-            {rows.length === 0 && (
-              <tr>
-                <td colSpan="6" className="text-center py-12 text-gray-500">
-                  No materials found in catalog.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      )}
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
